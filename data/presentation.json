@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "title": "Webinar Maker Pro: My first Multi-Agent System",
+    "description": "Webinar Maker Pro is a demo I made for generating webinars with a multi-agent system with multiple branches and agent loops, and critics. Here is the journey I chose Webinar Maker Pro as a learning project for a few reasons:\\nIt's a small problem space: By constraining the system to produce a schema-based output, I can force the LLM to produce the correct output 100% of the time, at least structurally. \\nAgent-ize In Phases: Introduce agents into the process over time\\nI broke the project down into four themes and implemented subagents that are orchestrated by the parent agent:\\nGenerate presentation: responsible for Classification Agent: Classifying the domain of the presentation. This is done to allow for some domain-specific flair-- such as voice selection and other properties.\\nThis info later be used for using domain-specialized agents with access to different tools and knowledgebases. Medical might  get access to clinical trial data while technical, GitHub.\\nResearch Agent: Used to research the presentation topic.\\nWe gather information about the topic. Currently I'm using a generalized prompt, but this should really be a specialized prompt based on the domain\\nIdeation Agent: This agent is responsible for coming up with an outline based on the research.\\nScript Writer Agent: This agent is responsible for producing the actual presentation based on the inputs from the other agents\\nIt produces the Speaker Notes (stage directions) and the Narration, which is later used to generate audio for each slide\\nPresentation Generator Agent: This agent is produces the actual slide contents.\\nIt uses Zod schemas to validate the structured output (schema is the presentation spec).\\nIf the schema fails validation, we tell the agent and provide the validation errors. It tries again. Continues until it is correct\\nReflection Agent: This agent reviews the presentation and provides specific",
+    "author": "Webinar Maker Pro",
+    "domain": "technical",
+    "duration": 5,
+    "created": "2025-08-28T14:34:19.740Z",
+    "version": "1.0.0",
+    "language": "en-US",
+    "theme": {
+      "primaryColor": "#2563eb",
+      "secondaryColor": "#1e40af",
+      "fontFamily": "JetBrains Mono, Consolas, monospace",
+      "codeTheme": "github-dark"
+    }
+  },
+  "slides": [
+    {
+      "id": "s1",
+      "content": {
+        "type": "title",
+        "title": "Webinar Maker Pro: Building a Reliable Multi‑Agent System in 5 Minutes",
+        "subtitle": "An AI-Generated Presentation",
+        "presenter": "Webinar Maker Pro",
+        "date": "2025-08-28"
+      },
+      "speakerNotes": "- Greet the audience and set context; keep it snappy (10s)\n- Point to the bullet list: emphasize small problem space + schema-first (10s)\n- Highlight the Zod snippet: mention validation, retries, and why it boosts reliability (15s)\n- Walk the Mermaid diagram: orchestrator, agents, validation loop, and domain branches (20s)\n- Set expectations for the demo path: topic → JSON → deck + TTS (5s)\n- Stage directions: Pause after the diagram to let it sink in; then transition (\"Let's build it in minutes\")\n- Technical reminder: Be ready to switch to the orchestrator graph or code editor next\n- Interaction prompt: Quick show of hands—who's used JSON Schema or Zod? (optional)\n- Timing cue: Keep total under 60 seconds; do not deep-dive code yet",
+      "narration": "Welcome... In the next few minutes, I’m going to show you how to build a reliable multi‑agent system that generates a complete webinar deck... The trick is keeping the problem small and the outputs strict... We use a schema‑first approach with JSON and Zod, so every agent knows the contract, and we validate before anything moves forward... Our recipe combines a planner–executor–critic loop with domain branching and retries... The orchestrator coordinates six specialists: Classification, Research, Ideation, Script Writer, the Presentation Generator, and a Reflection critic... As you can see in the diagram, the generator’s output hits Zod validation; if errors pop up, we feed them back and try again, keeping temperature low for consistency... Classification also routes tools by domain, so technical topics can pull from GitHub, while medical can use curated sources... Here’s the path we’ll follow: from topic, to JSON slides, to a rendered deck with TTS... Let’s dive in and see it work end to end.",
+      "duration": 1,
+      "transition": "fade",
+      "componentPath": "./components/slides/Slide_s1.tsx",
+      "audioPath": "/audio/slide-s1.mp3"
+    },
+    {
+      "id": "s2",
+      "content": {
+        "type": "markdown",
+        "title": "Schema‑First Design: Constraining Outputs with Zod for Predictable Slides",
+        "markdown": "- **Schema-first contract**: a Zod-based **PresentationSpec** drives all agents and the renderer/TTS\n- **Deterministic structure**: JSON mode + `safeParse` + capped retries → 100% structural correctness\n- **Error feedback loop**: return Zod errors to the **Presentation Generator Agent**; regenerate only invalid slides\n- **Domain branches, stable spec**: tools/voice vary by domain; schema stays constant\n- **Observability**: track pass rate, retry count, and error types to harden prompts\n```ts\nimport { z } from \"zod\";\n\nconst Slide = z.object({\n  title: z.string().min(1),\n  bullets: z.array(z.string()).min(3).max(5),\n  narration: z.string().min(1),\n  speakerNotes: z.string().min(1),\n  references: z.array(z.string()).min(1)\n});\n\nexport const PresentationSpec = z.object({\n  domain: z.enum([\"technical\", \"medical\", \"business\"]),\n  voice: z.string(),\n  slides: z.array(Slide).min(5).max(12)\n});\n\n// Validation + targeted repair\nconst result = PresentationSpec.safeParse(modelOutput);\nif (!result.success) {\n  const errors = result.error.flatten();\n  // send `errors` to the Presentation Generator Agent to regenerate only invalid slides\n}\n```\n```mermaid\nflowchart TD\nGen[Presentation Generator] --> Val[\"Zod schema validation\"]\nVal -->|ok| Out[\"Slides JSON to Renderer/TTS\"]\nVal -->|errors| Err[\"Validation errors\"]\nErr --> Fix[\"Targeted regeneration\"]\nFix --> Gen\n```"
+      },
+      "speakerNotes": "- Spend ~15 seconds summarizing the five bullets; emphasize the spec as the contract\n- Switch to code: zoom in on PresentationSpec and safeParse; spend ~30 seconds\n- Highlight how errors are fed back and only invalid slides are regenerated; pause 2 seconds\n- Show the Mermaid loop for ~10 seconds; point out ok vs errors paths and capped retries\n- Close with ~5 seconds on observability: mention tracking first-pass rate and common error types\n- Technical reminder: keep the terminal/editor visible for the code, then switch back to slides\n- Interaction prompt: ask, “Who here has fought flaky JSON outputs?” and read quick show-of-hands\n- Transition cue: “Next, we’ll see how the critic uses this contract to request targeted fixes.”",
+      "narration": "Schema first is how we make a multi‑agent system predictable... Our PresentationSpec in Zod defines exactly what a slide must contain: a title, three to five bullets, narration, speaker notes, and references... The Presentation Generator outputs JSON, and we immediately run safeParse... If it passes, the slides JSON flows to the renderer and TTS... If it fails, we return the validation errors to the generator and regenerate only the invalid slides... That keeps retries fast, cheap, and localized... We still branch by domain for tools and voice, but the schema stays constant, so the contract never breaks... In practice, JSON mode plus safeParse and a small retry cap gets you near one hundred percent structural correctness... Finally, measure it: track first‑pass validity, retry counts, and common error types to harden prompts over time... This simple loop is the backbone of Webinar Maker Pro’s reliability and the reason the slides come out predictable every time.",
+      "duration": 1,
+      "transition": "fade",
+      "componentPath": "./components/slides/Slide_s2.tsx",
+      "audioPath": "/audio/slide-s2.mp3"
+    },
+    {
+      "id": "s3",
+      "content": {
+        "type": "markdown",
+        "title": "From Planner to Critics: Orchestrating Specialized Agents and Loops",
+        "markdown": "- **Planner → specialists:** Decompose, then route to classification, research, ideation, script, and slide generation with domain tools\n- **Structured outputs:** Executors target the PresentationSpec; branches select voice, tools, and policies per domain\n- **Validation loop:** Enforce Zod schema; return errors to regenerate with retry caps and budget guards\n- **Critic pass:** Review coverage, accuracy, tone; trigger targeted slide-level fixes before render + TTS\n```ts\nimport { z } from \"zod\";\nconst PresentationSpec = z.object({\n  slides: z.array(z.object({\n    title: z.string(),\n    bullets: z.array(z.string()).min(3),\n    narration: z.string(),\n    speakerNotes: z.string().optional()\n  }))\n});\n\nexport async function orchestrate(topic: string) {\n  const plan = await planner(topic);\n  const domain = await classify(plan);\n  const research = await researchAgent(topic, domain);\n  const outline = await ideationAgent(research);\n  let deck: unknown;\n  for (let i = 0; i < 3; i++) {\n    deck = await presentationGenerator({ outline, research, domain });\n    const parsed = PresentationSpec.safeParse(deck);\n    if (parsed.success) break;\n    await logValidationErrors(parsed.error);\n    await targetedRegenerate(parsed.error);\n  }\n  const review = await critic(deck, { outline, research });\n  if (!review.ok) deck = await targetedFix(deck, review.issues);\n  return deck;\n}\n```\n```mermaid\nflowchart LR\n  Planner[\"Planner\"] --> Specs[\"Specialists - classify, research, ideate, write\"]\n  Specs --> Gen[\"Presentation generator\"]\n  Gen -->|validate pass| Render[\"Render + TTS\"]\n  Gen -->|validate fail| Gen\n  Gen --> Critic[\"Critic\"]\n  Critic -->|issues| Gen\n  Critic -->|ok| Done[\"Done\"]\n```"
+      },
+      "speakerNotes": "- Spend 10 seconds framing: planner delegates to specialists; mention domain-aware routing\n- Spend 20 seconds on the code: highlight Zod safeParse, error feedback, and retry cap of 3\n- Spend 10 seconds on the critic: targeted slide-level fixes before render and TTS\n- Point to the mermaid diagram while explaining loops; pause 2 seconds to let it sink in\n- Ask: “Where would you add a domain-specific tool in your stack?”\n- Technical reminder: zoom into the code block; then switch to the diagram view\n- Time check at 45 seconds; move on if questions start\n- Transition: cue the next demo section",
+      "narration": "Here’s how we go from planner to critics... First, the planner breaks the task down and routes it to specialists for classification, research, ideation, script writing, and slide generation with the right domain tools... Each executor produces structured output that maps to our PresentationSpec, so the renderer and TTS stay deterministic... In the code, notice the Zod safeParse inside a capped retry loop... When validation fails, we feed the exact errors back and regenerate, staying within budget... After a valid deck, the critic reviews coverage, accuracy, and tone, and if issues are found, it requests targeted slide fixes only... The flowchart shows this: planner to specialists, validation loop, critic loop, then render when everything passes.",
+      "duration": 0.8,
+      "transition": "fade",
+      "componentPath": "./components/slides/Slide_s3.tsx",
+      "audioPath": "/audio/slide-s3.mp3"
+    },
+    {
+      "id": "s4",
+      "content": {
+        "type": "markdown",
+        "title": "Demo: Generate ‘Kubernetes Autoscaling’ Deck → Fix Schema Errors → Critic Rewrite",
+        "markdown": "- Trigger technical run for “Kubernetes Autoscaling” (research → ideation → generation)- First validation fails: slides[2].references missing; narration not string- Regenerate failing slide only; add citations from Kubernetes/CNCF docs- Critic flags VPA trade-offs; targeted rewrite and re-validate- Final pass: JSON → Renderer + TTS\n```mermaid\nflowchart LR\nA[\"Generate 'Kubernetes Autoscaling' deck\"] --> B[\"Zod validate\"]\nB --> C{\"Errors?\"}\nC -->|yes| D[\"Regenerate failing slide(s)\"]\nD --> B\nC -->|no| E[\"Reflection Critic\"]\nE -->|rewrite| F[\"Targeted rewrite\"]\nF --> B\nE -->|ok| G[\"Render + TTS\"]\n```\n```ts\nimport { z } from \"zod\";\n\nconst Ref = z.object({ title: z.string(), url: z.string().url() });\nconst Slide = z.object({\n  title: z.string(),\n  bullets: z.array(z.string()).min(3),\n  narration: z.string(),\n  references: z.array(Ref).min(1)\n});\nconst Presentation = z.object({ slides: z.array(Slide).min(5) });\n\n// First pass: fails validation (slide index 2)\nconst invalid = {\n  slides: [\n    /* ...0,1... */,\n    { title: \"HPA Mechanics\",\n      bullets: [\"Target utilization\",\"Metrics Server\",\"Scaling behavior\"],\n      narration: 123, // wrong type\n      references: []  // missing citations\n    }\n  ]\n};\n\nconst res = Presentation.safeParse(invalid);\nif (!res.success) {\n  console.error(res.error.issues.map(i => `${i.path.join(\".\")}: ${i.message}`));\n  // -> slides.2.narration: Expected string\n  // -> slides.2.references: Array must contain at least 1 element(s)\n}\n\n// Targeted fix: regenerate only the failing slide\nconst fixed = structuredClone(invalid);\nfixed.slides[2].narration = \"HPA compares current vs target via the Metrics API and adjusts replicas.\";\nfixed.slides[2].references = [\n  { title: \"K8s HPA\", url: \"https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/\" }\n];\n\nPresentation.parse(fixed); // passes\n```"
+      },
+      "speakerNotes": "- 0:00 Switch to the app; start the pipeline with topic “Kubernetes Autoscaling”\n- 0:05 Point to the Mermaid flow; spend ~10 seconds walking through generate → validate → critic\n- 0:15 Open console/logs; zoom into Zod errors for slides[2].narration and slides[2].references\n- 0:25 Copy the validation errors into the generator’s retry input; explain targeted regeneration (only failing slide)\n- 0:35 Show the short TypeScript snippet; highlight min(1) references and string narration\n- 0:50 Rerun validation; confirm it passes; move to critic step\n- 0:55 Show critic feedback calling out missing VPA trade-offs; trigger targeted rewrite of that slide\n- 1:05 Re-validate; show green status; open rendered slide + note TTS ready\n- 1:10 Summarize: schema contract + validation loop + critic = reliable output\n- 1:15 Transition to next section; keep terminal and renderer open",
+      "narration": "Let’s run a real topic: Kubernetes Autoscaling... The parent agent routes the technical branch, calls research, then ideation, and hands a slide plan to the presentation generator... The generator produces JSON, and we validate it with Zod... On the first pass, it fails: slide three is missing references, and the narration field is the wrong type... We send those exact errors back... Only the failing slide is regenerated with citations to the Kubernetes docs and CNCF pages... Validation now passes... Next, the reflection critic reviews coverage and balance... It flags that our VPA trade-offs are too thin... We trigger a targeted rewrite for that slide; the generator updates the bullets and narration, the critic rechecks, and we’re green... This is the core loop: planner and executors produce, validators enforce the contract, and a critic improves quality without rewriting the entire deck... Finally, the presentation JSON flows to the renderer and TTS to produce slides and audio... By constraining the problem with schemas and closing the loop with a critic, we get reliable, production-ready output with minimal retries.",
+      "duration": 1.2,
+      "transition": "fade",
+      "componentPath": "./components/slides/Slide_s4.tsx",
+      "audioPath": "/audio/slide-s4.mp3"
+    },
+    {
+      "id": "s5",
+      "content": {
+        "type": "markdown",
+        "title": "Actionable Next Steps: Implement, Observe, and Extend to Your Data",
+        "markdown": "- Implement: Define a strict PresentationSpec in Zod; orchestrate parent + subagents; enable validation and retry caps\n- Observe: Add tracing (OpenTelemetry/LangSmith); log schema pass/fail; track validity rate, citation completeness, cost/latency\n- Extend: Route by domain; connect RAG to your docs/GitHub; apply style guides and domain policies/disclaimers\n- Ship: Cache intermediate artifacts; parallelize slide-level tasks; add an evaluation harness with golden topics\n```ts\nimport { z } from \"zod\";\n\nconst PresentationSpec = z.object({\n  metadata: z.object({\n    topic: z.string(),\n    domain: z.enum([\"technical\",\"medical\",\"business\"]) \n  }),\n  slides: z.array(z.object({\n    title: z.string(),\n    bullets: z.array(z.string()).min(3).max(5),\n    narration: z.string(),\n    speakerNotes: z.string(),\n    references: z.array(z.string()).min(1)\n  })).min(5)\n});\n\nexport async function generateWithValidation(generate: (args?: any)=>Promise<any>, maxRetries = 3) {\n  for (let i = 0; i < maxRetries; i++) {\n    const draft = await generate();\n    const parsed = PresentationSpec.safeParse(draft);\n    if (parsed.success) return parsed.data;\n    await generate({ fix: { schemaErrors: parsed.error.flatten() } }); // feedback loop\n  }\n  throw new Error(\"Zod validation failed after retries\");\n}\n```\n```mermaid\nflowchart TD\nI[\"Implement: schema + agent graph\"]\nV[\"Zod validation loop\"]\nR[\"Reflection critic loop\"]\nO[\"Observe: tracing + metrics\"]\nE[\"Extend: domain routers + RAG\"]\nS[\"Ship: cache + eval harness\"]\nI --> V\nI --> R\nI --> O --> E --> S\n```"
+      },
+      "speakerNotes": "- Total 60s. Keep pace brisk and confident\n- 0–5s: Set context: “Three actionable next steps.” Point to the flowchart\n- 5–20s: Implement. Highlight Zod schema and the validateWithValidation loop; briefly note retry caps. Pause 1s for emphasis\n- 20–35s: Observe. Point to metrics in the bullet. Call out OpenTelemetry/LangSmith and schema pass/fail logging\n- 35–50s: Extend. Indicate domain routers and RAG connectors to internal docs/GitHub; mention policies/disclaimers\n- 50–60s: Ship. Mention caching, parallelism, evaluation harness with golden topics. Close with clear next action: “Start small, expand per domain.”\n- Technical reminders: If asked, cite where metrics are emitted; note retry limits and targeted regeneration hooks",
+      "narration": "To take this home, do three things... First, implement... Start schema-first by defining a strict PresentationSpec in Zod, orchestrate a parent with subagents, and enable a validation and retry cap so bad drafts never reach rendering... The code snippet shows a simple generate-with-validation loop that feeds schema errors back to the agent... Second, observe... Add tracing with OpenTelemetry or LangSmith, log every schema pass or fail, and track core metrics like validity rate, citation completeness, and cost and latency... These metrics will tell you where prompts or loops need attention... Third, extend to your data... Route by domain, connect RAG to your internal docs and GitHub, and apply style guides and domain policies or disclaimers so outputs align with your standards... Finally, ship with confidence: cache intermediate artifacts, parallelize slide-level tasks, and keep an evaluation harness with golden topics to prevent regressions... Start small, keep the schema as your contract, and let loops and observability do the heavy lifting.",
+      "duration": 1,
+      "transition": "fade",
+      "voice": {
+        "emotion": "friendly",
+        "pace": "slow"
+      },
+      "componentPath": "./components/slides/Slide_s5.tsx",
+      "audioPath": "/audio/slide-s5.mp3"
+    }
+  ],
+  "transitions": {
+    "default": "fade",
+    "duration": 500
+  }
+}
